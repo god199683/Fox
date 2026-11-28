@@ -1,0 +1,41 @@
+{
+  "name": "fox-one-minute-prompt-studio",
+  "version": "1.0.4",
+  "description": "1-minute fox video prompt generator with a private archive",
+  "main": "main.js",
+  "author": "Tailframe",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.tailframe.veopromptstudio",
+    "productName": "Fox One-Minute Prompt Studio",
+    "files": [
+      "index.html",
+      "styles.css",
+      "ui.css",
+      "app.js",
+      "archive.html",
+      "archive.js",
+      "tiktok-description.js",
+      "main.js",
+      "preload.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ]
+    },
+    "portable": {
+      "artifactName": "Tailframe-VEO-Prompt-Studio.exe"
+    }
+  },
+  "devDependencies": {
+    "app-builder-bin": "^5.0.0-alpha.12",
+    "electron": "39.2.7",
+    "electron-builder": "26.0.12"
+  }
+}
