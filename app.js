@@ -6,9 +6,7 @@ const CONFIG = {
 // Increment this whenever identity rules change so opened/archive episodes cannot
 // silently keep copying an older conflicting clip-prompt cache.
 const FOX_CLIP_PROMPT_VERSION = 'omni-1-2-flash-food-spirit-v1';
-// Supabase project's current public anon key.
-CONFIG.anonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4emVyaGFybXBieHZtdW9tc2ZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA4NDAyNDAsImV4cCI6MjEwNjQxNjI0MH0.9O5gSipGaZ66XSnp9FjI9tkIvcir3XZnvp6JBNyPV4A';
-// The supplied legacy anon key is intentionally public client configuration; never put a service-role key here.
+// This browser client uses only the supplied publishable key; never put a service-role key here.
 const $ = (id) => document.getElementById(id);
 const foods = [
   ['유자 크림 다이후쿠','유자의 산뜻한 향, 부드러운 크림, 반투명 찹쌀 껍질','연노랑·우윳빛·금빛'],
