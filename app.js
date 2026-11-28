@@ -5,7 +5,7 @@ const CONFIG = {
 };
 // Increment this whenever identity rules change so opened/archive episodes cannot
 // silently keep copying an older conflicting clip-prompt cache.
-const FOX_CLIP_PROMPT_VERSION = 'reference-identity-v16';
+const FOX_CLIP_PROMPT_VERSION = 'omni-1-2-flash-food-spirit-v1';
 // Supabase project's current public anon key.
 CONFIG.anonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB4emVyaGFybXBieHZtdW9tc2ZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA4NDAyNDAsImV4cCI6MjEwNjQxNjI0MH0.9O5gSipGaZ66XSnp9FjI9tkIvcir3XZnvp6JBNyPV4A';
 // The supplied legacy anon key is intentionally public client configuration; never put a service-role key here.
@@ -993,7 +993,7 @@ function foodHumanizationDesign(food, feature, colors){
 const normalize = (value) => value.trim().toLowerCase().replace(/\s+/g,' ');
 const setSync = (text, online = false) => { $('sync-status').textContent = text; document.querySelector('.sync').classList.toggle('online', online); };
 
-function selectedInputs(){ return { food: $('food').value.trim(), place: $('place').value.trim(), action: $('action').value.trim(), notes: $('notes').value.trim(), lengthMode: $('length-mode').value }; }
+function selectedInputs(){ return { food: $('food').value.trim(), place: $('place').value.trim(), action: $('action').value.trim(), notes: $('notes').value.trim(), deliveryMode: $('delivery-mode')?.value || 'random', lengthMode: $('length-mode').value }; }
 function archiveFood(item){ return normalize(item?.food || String(item?.title || '').split(' · ')[0] || ''); }
 function archivedFoods(){ return new Set([...archive, ...uploadCandidates()].map(archiveFood).filter(Boolean)); }
 function hasArchiveSignature(signature){ return [...archive, ...uploadCandidates()].some(item => item?.signature === signature); }
@@ -1044,7 +1044,7 @@ function buildPrompt(data){
   // `oneMinuteFox` only for opening older archived fox-only records unchanged.
   const oneMinute = data.lengthMode === 'one-minute-fox' || data.lengthMode === 'one-minute';
   const oneMinuteFox = false;
-  return { title, food, signature: oneMinute?`${signature}|one-minute`:signature, prompt: combinedPrompt, omniPrompt, flowPrompt, humanCameo, oneMinute, oneMinuteFox, storyRoute, foodIntroduction, bgm, humanDialogue: oneMinute ? pickHumanDialogue(Boolean(storyRoute.owner)) : '', ownerDialogue: oneMinute && storyRoute.owner ? pickOwnerEndingDialogue() : '', ownerEndingAction: oneMinute && storyRoute.owner ? pickOwnerEndingAction() : null, summary: `${place} · ${method[0]} · ${foodIntroduction.label} · ${ending} · BGM: ${bgm.title}` };
+  return { title, food, signature: oneMinute?`${signature}|one-minute`:signature, prompt: combinedPrompt, omniPrompt, flowPrompt, humanCameo, oneMinute, oneMinuteFox, storyRoute, foodIntroduction, deliveryMode: data.deliveryMode || 'random', bgm, humanDialogue: oneMinute ? pickHumanDialogue(Boolean(storyRoute.owner)) : '', ownerDialogue: oneMinute && storyRoute.owner ? pickOwnerEndingDialogue() : '', ownerEndingAction: oneMinute && storyRoute.owner ? pickOwnerEndingAction() : null, summary: `${place} · ${method[0]} · ${foodIntroduction.label} · ${ending} · BGM: ${bgm.title}` };
 }
 
 async function initSupabase(){
@@ -1175,7 +1175,7 @@ $('generate').onclick = async () => {
   button.disabled = true; button.textContent = '보관함 중복 확인 중…';
   try {
     if (dbClient && userId) await loadArchive();
-    current = buildPrompt(selectedInputs()); if(current.oneMinute||current.oneMinuteFox) cacheEpisodeClipPrompts(); $('result-title').textContent = `${current.title} · Gemini OMNI`; $('output').textContent = current.omniPrompt; setStageCopyActions(false); $('original-prompt').disabled = false; $('flow-prompt').disabled = false; $('episode-preview').disabled = false; $('storyboard').disabled = false; $('regenerate-storyboard').disabled = true; $('copy').disabled = false; $('archive').disabled = false; $('archive').textContent = '보관';
+    current = buildPrompt(selectedInputs()); if(current.oneMinute||current.oneMinuteFox) cacheEpisodeClipPrompts(); $('result-title').textContent = `${current.title} · Gemini Omni 1.2 Flash`; $('output').textContent = current.omniPrompt; setStageCopyActions(false); $('original-prompt').disabled = false; $('flow-prompt').disabled = false; $('episode-preview').disabled = false; $('storyboard').disabled = false; $('regenerate-storyboard').disabled = true; $('copy').disabled = false; $('archive').disabled = false; $('archive').textContent = '보관';
     if (current.oneMinute||current.oneMinuteFox) await $('storyboard').onclick();
   } catch (error) { alert(error?.message || '보관함 중복 확인 중 오류가 발생했습니다.'); }
   finally { button.disabled = false; button.textContent = previousText; }
@@ -1421,3 +1421,63 @@ setTimeout(() => checkForUpdate(false), 1200);
 window.connectSupabase = initSupabase;
 loadLocalArchive();
 restoreOpenedArchive();
+
+// Gemini Omni 1.2 Flash episode layer.  The supplied portrait is the permanent
+// character design reference; each continuation relies on the prior saved frame.
+const OMNI_MODEL = 'Gemini Omni 1.2 Flash (gemini-omni-1.2-flash)';
+const OMNI_CHARACTER_LOCK = `CHARACTER REFERENCE LOCK — Attach fox-character-reference.png as the character Reference/Ingredient for clip 1. It is the immutable design source: the same youthful white fox-girl, long white hair, large white fox ears, brilliant blue eyes, white-and-blue cherry-blossom outfit, blue ribbon ornaments, and exactly NINE large fluffy white fox tails. Preserve her precise face, hairstyle, outfit silhouette, accessories, illustration style, and nine-tail anatomy. Never turn her into a generic fox, a different human, an animal without her outfit, or a new character.`;
+
+function omniDeliveryMode(){
+  if (!current) return 'table';
+  if (!current.deliveryMode || current.deliveryMode === 'random') current.deliveryMode = pick(['table', 'neighbor', 'friend']);
+  return current.deliveryMode;
+}
+function omniDeliveryText(food){
+  const mode = omniDeliveryMode();
+  if (mode === 'neighbor') return `A friendly adult neighbor approaches naturally along the already visible path, carries exactly one ${food} on one small plate, crouches at a respectful distance, and says once in Korean, “맛있게 먹어.” The neighbor remains a brief supporting character only and leaves the frame before the first bite.`;
+  if (mode === 'friend') return `One friendly young-adult friend approaches naturally along the established path with exactly one ${food} on one small plate, warmly says once in Korean, “같이 쉬었다 가자.” and sets the plate down. The friend steps back out of frame before the first bite.`;
+  return `The character discovers exactly one whole ${food} already resting on a small table in the established setting. The table and plate are ordinary physical props; the food never appears by magic, duplicates, or changes before it is eaten.`;
+}
+function omniAudio(stage, mode){
+  const cues = {
+    1: 'Native audio: quiet matching ambience, two soft paw steps, gentle tail rustle, and a low-volume instrumental fantasy motif beginning with felt piano and celesta. No spoken dialogue.',
+    2: mode === 'table' ? 'Native audio: the same low-volume music and ambience continue; one curious soft “음?” from the character with visible mouth sync, then a small tableware clink.' : 'Native audio: the same music and ambience continue. The giver speaks the quoted Korean line exactly once with visible lip sync. The character answers once, softly, “고마워.” No narrator.',
+    3: 'Native audio: lower the BGM under the bite and chewing foley. The character gives one short happy Korean line, “와, 맛있어.” with natural mouth sync; no extra dialogue.',
+    4: 'Native audio: keep the same motif, add one restrained crystalline shimmer that follows the visible color change; no dialogue.',
+    5: 'Native audio: same motif grows one layer warmer, with quiet fabric and tail movement; the character softly says once, “어? 내 꼬리…” with visible mouth sync.',
+    6: 'Native audio: preserve the same BGM and ambience. Add airy magical chimes only as the food-shaped spirit or illusion visibly forms; no dialogue.',
+    7: 'Native audio: soft magical whoosh synchronized to the illusion, then the character laughs once naturally, “신기하다!” No narrator or song.',
+    8: 'Native audio: resolve the same instrumental cue in the final two seconds with tail rustle and gentle ambience. The character says once, “다음에는 뭘 먹어 볼까?” with natural mouth sync.'
+  };
+  return cues[stage];
+}
+function oneMinuteFirstImagePrompt(){
+  const place = current?.title?.split(' · ')[1] || 'a quiet flower-lined walking path';
+  return `MODEL: ${OMNI_MODEL}. Create ONE vertical 9:16 still first keyframe for an eight-clip, approximately one-minute story. ${OMNI_CHARACTER_LOCK}\n\nSet the character alone in ${place}, happily strolling or playing with one tail swaying. Use a medium-wide eye-level composition with a continuous walkable route and clear room for a table or a visitor to enter in the next clip. No food, plate, cup, wrapper, spirit, illusion, glow, or extra character exists in this first frame. Preserve the reference image’s luminous pastel anime illustration style across the whole environment. No text, logo, watermark, duplicate character, missing tail, or tail count other than exactly nine.`;
+}
+function oneMinuteClipPrompt(stage){
+  const food = current?.food || current?.title?.split(' · ')[0] || 'the selected food';
+  const place = current?.title?.split(' · ')[1] || 'the established setting';
+  const [, feature, colors] = foodProfile(food);
+  const mode = omniDeliveryMode();
+  const start = stage === 1 ? 'Use the supplied first image as the Start Frame and attach fox-character-reference.png as an additional Reference/Ingredient.' : `Use only the saved final frame of clip ${stage - 1} as the Start Frame. Do not add a second character reference that could overwrite its accumulated changes.`;
+  const continuity = stage === 1 ? 'Establish the lighting, camera height, route, and ambience as one continuous world for all later clips.' : 'At frame 1 reproduce the saved Start Frame exactly: same pose, face, hair, nine distinct tails, clothes, props, lighting, camera axis, and already completed transformation state. Continue only with visible physical motion; no cut, reset, teleport, or restyle.';
+  const beats = {
+    1: `The character plays or walks alone in ${place}, pauses at a new scent, and turns with gentle curiosity. No food or other person is visible yet.`,
+    2: `${omniDeliveryText(food)} Keep exactly one physical serving. The character looks at it with curiosity but does not eat yet.`,
+    3: `The character approaches and eats one or two small believable bites from that same ${food}. Keep the food, plate, paws, mouth, and bite marks physically consistent. At the end, a faint ${colors} light begins only at one hair tip and one tail tip.`,
+    4: `The food remains as the same partly eaten serving. The ${colors} transformation travels gradually from the first hair and tail tips into a refined ${feature}-inspired color gradient. Her face, outfit, anatomy, and exactly nine tails remain unchanged.`,
+    5: `Complete the food-inspired hair and tail-color transformation without changing tail count or body shape. A single elegant miniature ${food}-inspired ornament grows above her hair accessory; it must look like crafted fantasy jewelry, never an oversized food object.`,
+    6: `One small friendly food-shaped spirit OR one restrained food-themed illusion appears beside her, created visibly from the established colored light. It does not replace, cover, or duplicate the character or food. The transformed hair, tails, and head ornament remain fixed.`,
+    7: `The character playfully follows the one spirit or illusion through a small arc. It makes one harmless food-related visual trick, such as a brief ${feature}-inspired shimmer or miniature floating motif, then remains small and secondary.`,
+    8: `The spirit or illusion settles beside the character. She makes one warm final glance toward the remaining food and the camera, with her food-colored hair, all nine transformed tails, and head ornament clearly visible. End in an active natural pose, not a freeze.`
+  };
+  return `MODEL: ${OMNI_MODEL}. Generate one 8-second vertical 9:16 image-to-video clip with synchronized native audio. ${start}\n\n${OMNI_CHARACTER_LOCK}\n\n${continuity}\n\nEPISODE BEAT ${stage} OF 8: ${beats[stage]}\n\n${omniAudio(stage, mode)}\n\nCONTINUITY RULES: Keep exactly one character, exactly nine separate fluffy tails, the same clothing, environment, camera direction, and time of day. Food is one physical serving only: do not duplicate, regenerate, or magically replace it. Food effects may only begin after eating in clip 3. The colored hair/tail changes, food-themed hair ornament, and the one small spirit or illusion are cumulative from their first appearance onward. Never create text, subtitles, logo, watermark, horror imagery, extra animals, unrelated people, or additional spirits.`;
+}
+function episodePreviewText(){
+  if (!current) return '';
+  const food = current.food || '선택한 음식';
+  const place = current.title?.split(' · ')[1] || '선택한 장소';
+  const modes = { table:'테이블 위 음식 발견', neighbor:'이웃이 음식 전달', friend:'친구가 음식 전달' };
+  return `[Gemini Omni 1.2 Flash · 약 64초 / 8클립]\n\n기준 캐릭터: fox-character-reference.png\n장소: ${place}\n음식: ${food}\n음식 만남: ${modes[omniDeliveryMode()]}\n\n1. 혼자 산책·놀이와 향기 발견\n2. 음식 발견 또는 이웃·친구의 전달\n3. 음식 섭취와 첫 빛\n4. 음식색 머리·꼬리 변화 시작\n5. 변화 완성 및 음식 모티프 머리 장식\n6. 음식 정령 또는 환영 등장\n7. 정령·환영과 작은 마법 놀이\n8. 자연스러운 엔딩\n\n각 클립은 8초이며, 클립 2~8은 직전 영상 마지막 저장 프레임만 Start Frame으로 사용합니다. BGM·대사·효과음은 Omni의 네이티브 오디오 지시로 각 장면에 배분됩니다.`;
+}

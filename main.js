@@ -27,7 +27,7 @@ const compareVersions = (a, b) => {
 };
 async function latestRelease() {
   const release = JSON.parse((await request(`https://api.github.com/repos/${REPOSITORY}/releases/latest`)).toString('utf8'));
-  const asset = release.assets?.find(item => item.name === 'Tailframe-VEO-Prompt-Studio-win.zip');
+  const asset = release.assets?.find(item => item.name === 'Fox-One-Minute-Prompt-Studio-win.zip');
   if (!asset) throw new Error('업데이트 파일을 찾지 못했습니다.');
   return { version: release.tag_name.replace(/^v/, ''), url: asset.browser_download_url, digest: asset.digest || '', notes: release.body || '' };
 }

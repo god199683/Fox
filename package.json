@@ -19,6 +19,7 @@
       "app.js",
       "archive.html",
       "archive.js",
+      "fox-character-reference.png",
       "tiktok-description.js",
       "main.js",
       "preload.js",
@@ -30,11 +31,10 @@
       ]
     },
     "portable": {
-      "artifactName": "Tailframe-VEO-Prompt-Studio.exe"
+      "artifactName": "Fox-One-Minute-Prompt-Studio.exe"
     }
   },
   "devDependencies": {
-    "app-builder-bin": "^5.0.0-alpha.12",
     "electron": "39.2.7",
     "electron-builder": "26.0.12"
   }
