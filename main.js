@@ -32,10 +32,12 @@ async function latestRelease() {
   return { version: release.tag_name.replace(/^v/, ''), url: asset.browser_download_url, digest: asset.digest || '', notes: release.body || '' };
 }
 ipcMain.handle('updater:check', async () => {
+  if (!app.isPackaged) return { available: false, current: APP_VERSION, error: '개발 실행에서는 업데이트를 적용하지 않습니다.' };
   try { const release = await latestRelease(); return { available: compareVersions(release.version, APP_VERSION) > 0, current: APP_VERSION, ...release }; }
   catch (error) { return { available: false, current: APP_VERSION, error: error.message }; }
 });
 ipcMain.handle('updater:apply', async () => {
+  if (!app.isPackaged) return { started: false, message: '개발 실행에서는 업데이트를 적용하지 않습니다.' };
   const release = await latestRelease();
   if (compareVersions(release.version, APP_VERSION) <= 0) return { started: false, message: '이미 최신 버전입니다.' };
   const zip = await request(release.url);

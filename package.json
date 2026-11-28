@@ -20,12 +20,14 @@
       "archive.html",
       "archive.js",
       "fox-character-reference.png",
+      "app-icon.ico",
       "tiktok-description.js",
       "main.js",
       "preload.js",
       "package.json"
     ],
     "win": {
+      "icon": "app-icon.ico",
       "target": [
         "portable"
       ]

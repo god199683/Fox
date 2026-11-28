@@ -1481,3 +1481,27 @@ function episodePreviewText(){
   const modes = { table:'테이블 위 음식 발견', neighbor:'이웃이 음식 전달', friend:'친구가 음식 전달' };
   return `[Gemini Omni 1.2 Flash · 약 64초 / 8클립]\n\n기준 캐릭터: fox-character-reference.png\n장소: ${place}\n음식: ${food}\n음식 만남: ${modes[omniDeliveryMode()]}\n\n1. 혼자 산책·놀이와 향기 발견\n2. 음식 발견 또는 이웃·친구의 전달\n3. 음식 섭취와 첫 빛\n4. 음식색 머리·꼬리 변화 시작\n5. 변화 완성 및 음식 모티프 머리 장식\n6. 음식 정령 또는 환영 등장\n7. 정령·환영과 작은 마법 놀이\n8. 자연스러운 엔딩\n\n각 클립은 8초이며, 클립 2~8은 직전 영상 마지막 저장 프레임만 Start Frame으로 사용합니다. BGM·대사·효과음은 Omni의 네이티브 오디오 지시로 각 장면에 배분됩니다.`;
 }
+function omniScenarioText(){
+  const food = current?.food || '선택한 음식';
+  const place = current?.title?.split(' · ')[1] || '선택한 장소';
+  const mode = omniDeliveryMode();
+  const delivery = mode === 'table' ? `산책길의 작은 테이블 위에서 ${food}을(를) 발견한다.` : mode === 'neighbor' ? `다정한 이웃이 ${food} 한 접시를 조심스럽게 건넨다.` : `친구가 ${food}을(를) 들고 와 잠시 쉬어 가자고 권한다.`;
+  return `[전체 시나리오 · Gemini Omni 1.2 Flash · 약 64초]\n\n[기준 이미지]\nfox-character-reference.png을 클립 1의 Reference/Ingredient로 사용한다. 이후 클립은 직전 클립 마지막 프레임만 Start Frame으로 사용한다.\n\n[배경과 톤]\n${place}. 첨부 이미지와 같은 밝고 몽환적인 파스텔 애니메이션 화풍, 같은 조명 방향과 카메라 축을 끝까지 유지한다. BGM은 펠트 피아노·첼레스타 중심의 무보컬 판타지 테마 한 곡이며 클립 경계에서 끊거나 새로 시작하지 않는다.\n\n1. 0–8초 · 산책의 시작\n여우 소녀가 혼자 걷거나 꼬리로 가볍게 놀다가 낯선 향기에 멈춘다. 부드러운 발소리·꼬리 스침·약한 현장음만 들린다.\n\n2. 8–16초 · 음식과의 만남\n${delivery} 캐릭터는 먹지 않고 호기심 있게 바라본다. ${mode === 'table' ? '작은 접시가 닿는 소리와 “음?” 한마디가 들린다.' : '건네는 인물의 한마디와 캐릭터의 “고마워.”가 자연스럽게 들린다.'}\n\n3. 16–24초 · 한입의 변화\n같은 음식에서 한두 번만 자연스럽게 먹는다. 씹는 소리 아래에서 캐릭터가 “와, 맛있어.”라고 말하고, 마지막에 머리카락 한 가닥과 꼬리 끝 하나에 음식색 빛이 깃든다.\n\n4. 24–32초 · 머리와 꼬리의 색 변화\n음식의 색과 질감이 머리카락과 아홉 꼬리 끝을 따라 천천히 퍼진다. 의상·얼굴·체형·꼬리 수는 바뀌지 않는다. 약한 결정음만 변화와 동기화한다.\n\n5. 32–40초 · 음식 장식의 완성\n색 변화가 완성되고, 기존 머리 장식 위에 음식 모티프의 작고 정교한 판타지 장식이 자라난다. 캐릭터는 꼬리를 바라보며 “어? 내 꼬리…”라고 속삭인다.\n\n6. 40–48초 · 정령 또는 환영\n완성된 색빛에서 작은 음식 모양 정령 또는 음식 테마 환영 하나가 생긴다. 정령은 작고 친근하며 캐릭터·음식·배경을 가리지 않는다.\n\n7. 48–56초 · 작은 마법 놀이\n캐릭터가 정령을 따라 짧은 호를 그리며 움직인다. 정령은 음식의 특징을 닮은 짧고 절제된 빛·반짝임을 한 번 만들고, 캐릭터는 “신기하다!”라고 웃는다.\n\n8. 56–64초 · 여운의 엔딩\n정령이 캐릭터 곁에 머물고, 캐릭터는 남은 음식을 바라본 뒤 카메라 쪽으로 미소 짓는다. 음식색 머리·아홉 꼬리·머리 장식이 모두 읽히는 자연스러운 움직임으로 끝난다. “다음에는 뭘 먹어 볼까?”라는 대사 뒤 BGM이 자연스럽게 잦아든다.\n\n[제작 고정 규칙]\n한 장면에는 캐릭터 한 명, 음식 한 접시, 정령 또는 환영 하나만 사용한다. 음식은 복제·교체·마법 생성하지 않는다. 모든 변화는 음식 섭취 뒤에만 시작하며, 한 번 생긴 머리·꼬리 색, 장식, 정령/환영은 엔딩까지 유지한다. 텍스트·자막·로고·워터마크·호러 연출은 금지한다.`;
+}
+$('storyboard').onclick = async () => {
+  if (!current) return;
+  if (current.oneMinute || current.oneMinuteFox) cacheEpisodeClipPrompts();
+  const scenario = omniScenarioText();
+  $('result-title').textContent = `${current.title} · 전체 시나리오`;
+  $('output').textContent = scenario;
+  setStageCopyActions(true);
+  await saveStoryboard(current, scenario);
+  $('regenerate-storyboard').disabled = false;
+  $('copy').disabled = false;
+};
+$('copy-full-storyboard').onclick = async () => {
+  const text = current?.storyboard || savedStoryboard(current);
+  const button = $('copy-full-storyboard');
+  try { if (!text) throw new Error('생성된 전체 시나리오가 없습니다.'); await copyText(text); button.textContent='전체 시나리오 복사됨'; setTimeout(()=>button.textContent='전체 시나리오 복사',1200); }
+  catch (error) { alert(`전체 시나리오 복사에 실패했습니다: ${error?.message || '다시 눌러 주세요.'}`); }
+};
